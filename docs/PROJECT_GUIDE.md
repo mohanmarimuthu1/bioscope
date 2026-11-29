@@ -57,9 +57,13 @@ decomposed into dimensions → features → z-scores → signal, plus a tracker 
 - P6b: on 49 untouched subjects the check held (AUC 0.68, paired 83%, p 0.001), slightly below CV as expected.
 - P7: the UI reuses one shared pipeline, so it shows exactly the scripts' numbers (13/13 demo composites reproduced). Sessions now store
   their spectrum and check summary (ADR-014). The check misreads the demo subject S051 as eyes-closed — stated on screen.
+- P8: weights stress-tested with 6 sets on 89 holdout recordings and 13 S051 sessions: rankings stable (ρ ≥ 0.93 for ±0.1 shifts), no flag
+  changes, and removing signal quality *raises* the median (84.9 → 86.0), so it does not prop the score up. A fit-gap report shows LightGBM
+  memorises training epochs (train accuracy 0.979 vs CV 0.661) while LR does not (0.728 vs 0.671); nothing retrained. Review caught BUG-003
+  (zero-weight EEG dimensions let signal quality alone form a composite) in new code before it was used.
 
 ## 6. Current results
-- Reference (P4a): EO PAF mean 9.65 Hz (frontal8) / 10.42 Hz (muse4); eyes-closed alpha_exc 2.9× / 4.1× eyes-open. 12 of 200 recordings
+- Reference (P4a): EO PAF mean 9.69 Hz (frontal8) / 10.42 Hz (muse4); eyes-closed alpha_exc 2.9× / 4.1× eyes-open. 12 of 200 recordings
   skipped for 0 clean epochs at first; with the ≥ 6-epoch rule 27 of 200 (frontal8 eyes-open 10/50).
 - Score (P4b), held-out S060, frontal8: eyes-open run vs eyes-open reference 86.3 (confidence 0.93); eyes-closed run 84.1 vs eyes-open,
   89.4 vs eyes-closed. muse4: 84.2 / 83.7 / 86.5. Full breakdown in DEVLOG 2026-11-27 21:26.
@@ -69,10 +73,17 @@ decomposed into dimensions → features → z-scores → signal, plus a tracker 
   permutation p 0.001; LR baseline 0.671 / 0.740. SHAP top 3: hibeta_abs, samp_entropy, alpha_osc.
 - Holdout (P6b), 49 unseen subjects, no refit: AUC 0.684 [0.626, 0.744], paired 0.833 (35/42), p 0.001; 98/98 files, 0 crashes.
   Composite medians: EO/EO 84.9, EC/EC 85.1, EC vs EO ref 83.6 — the score separates conditions only weakly.
+  9 of 98 holdout recordings had 0 of 29 clean epochs and are unscorable (89 scored).
+- Sensitivity (P8): holdout ρ vs default 0.980 (equal), 0.982 / 0.981 (att/rel ±0.1), 0.934 (load+.1/SQ−.1), 0.808 (no signal quality);
+  S051 flags unchanged under all 6 sets. Details: docs/sensitivity.md.
+- Fit gap (P8): LightGBM train/CV accuracy 0.979 / 0.661, log-loss 0.161 / 0.752; LR 0.728 / 0.671, 0.544 / 0.633.
 
 ## 7. Limitations
-- Reference = 50 healthy US adults from one public dataset; typicality is relative to them only.
+- Reference = 40–47 adults per cell (of S001–S050) from one public US dataset; typicality is relative to them only.
 - Frontal-only EEG limits per-epoch eyes-open/closed accuracy (0.66); the check is significant, not highly accurate.
+- LightGBM overfits at the epoch level and its probabilities are overconfident; it is a pipeline check that never feeds the score.
+- Weights are a design choice: stable under ±0.1 shifts, but no external outcome validates them.
+- Full list: methodology.md §9.
 - Research prototype, not a diagnostic device.
 
 ## 8. Glossary

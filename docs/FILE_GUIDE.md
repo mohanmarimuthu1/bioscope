@@ -335,6 +335,7 @@ renormalise + warning; no EEG dimension → composite None; 0 epochs → composi
 | 2026-11-27 | b825445 | Created — feat(scoring): add typicality score with dimensions, confidence and explanations | S060 R01 vs EO 86.3 (frontal8) |
 | 2026-11-27 | fb264e3 | chore: log score and reference-load summaries | none |
 | 2026-11-29 | 5bab7c1 | refactor(scoring): extract composite_from for weight re-use | — |
+| 2026-11-29 | bc07e37 | fix(scoring): require a positive-weight EEG dimension in composite_from (BUG-003) | none for every configured weight set |
 
 ---
 
@@ -348,6 +349,7 @@ P8 adds: composite_from equals score() with default weights; renormalisation wit
 |---|---|---|---|
 | 2026-11-27 | 7cbe9e3 | Created — test(scoring): cover bounds, weights, NaN TBR, zero epochs and presets | suite 72 passed |
 | 2026-11-29 | 5bab7c1 | refactor(scoring): extract composite_from for weight re-use | — |
+| 2026-11-29 | bc07e37 | fix(scoring): BUG-003 regression test | suite 115 passed |
 
 ---
 
@@ -459,6 +461,7 @@ metrics.json = original_gate (0.80, FAIL, replaced), folds, summary, permutation
 |---|---|---|---|
 | 2026-11-28 | 1f73e00 | Created — data(models): add LightGBM eyes model, epoch features and CV metrics | see DEVLOG 2026-11-28 09:10 |
 | 2026-11-28 | 857aeec | data(models): add confusion matrices, calibration and log-loss to CV and holdout metrics (metrics.json) | — |
+| 2026-11-29 | 9d12c66 | data(models): add train-vs-CV fit gap to metrics.json (metrics.json) | cv_extra.fit_gap added; all other values identical |
 
 ---
 
@@ -523,11 +526,13 @@ the stored fold metrics → holdout per-epoch features via evaluate_holdout._one
 **Why full precision:** the committed epoch_features.csv is rounded to 6 dp, which moves LightGBM split points (fold 1 accuracy 0.667 → 0.661).
 **Connects to:** train_sanity_model, evaluate_holdout, ml_sanity.load_model; figure shown on the Methodology page (P7).
 **Dependency:** matplotlib (pinned 3.11.2 in P8, ADR-001).
+**Fit gap (P8):** `fit_gap()` refits the 5 CV fold models exactly as cross_validate does and reports in-fold (train) accuracy, AUC and log-loss next to the held-out fold, per fold and mean ± std → metrics.json `cv_extra.fit_gap`. LightGBM 0.979 vs 0.661 accuracy (gap +0.318); LR 0.728 vs 0.671 (+0.057). Asserts the out-of-fold values reproduce metrics.json.
 
 **Change history:**
 | Date | Commit | Change | Effect on numbers |
 |---|---|---|---|
 | 2026-11-28 | 78d4c05 | Created — feat(scripts): add confusion-matrix, calibration and log-loss report for the eyes model | none (report only) |
+| 2026-11-29 | 4e2cc7c | feat(scripts): report in-fold vs out-of-fold fit gap for both models | none (report only) |
 
 ---
 
@@ -655,6 +660,7 @@ This file: one section per committed file. Change-history tables are rebuilt fro
 | 2026-11-28 | e0f450b | docs: P6b holdout results, reviews and generalisation answer | none |
 | 2026-11-28 | 78831cb | docs: confusion matrix, calibration finding and judge answer | none |
 | 2026-11-28 | aae07fb | docs: P7 UI file guide, ADR-014, devlog, reviews and judge questions | none |
+| 2026-11-29 | 809f9e8 | docs: complete file guide with per-file change history | none |
 
 ---
 
@@ -681,6 +687,7 @@ Chronological journal: features, tuning, bugs (BUG-###), retros, each with befor
 | 2026-11-28 | e0f450b | docs: P6b holdout results, reviews and generalisation answer | none |
 | 2026-11-28 | 78831cb | docs: confusion matrix, calibration finding and judge answer | none |
 | 2026-11-28 | aae07fb | docs: P7 UI file guide, ADR-014, devlog, reviews and judge questions | none |
+| 2026-11-29 | cb34b53 | docs: record model fit gap in devlog and judge Q&A | none |
 
 ---
 
@@ -746,7 +753,7 @@ The owner's learning guide: problem, EEG basics, one recording end to end with r
 ---
 
 ## docs/JUDGE_QA.md
-39 likely judge questions with short answers backed by our own numbers (science, methodology, limitations, ML, validation, weights & sensitivity, product).
+40 likely judge questions with short answers backed by our own numbers (science, methodology, limitations, ML, validation, weights & sensitivity, product).
 
 **Change history:**
 | Date | Commit | Change | Effect on numbers |
@@ -764,3 +771,4 @@ The owner's learning guide: problem, EEG basics, one recording end to end with r
 | 2026-11-28 | 78831cb | docs: confusion matrix, calibration finding and judge answer | none |
 | 2026-11-28 | aae07fb | docs: P7 UI file guide, ADR-014, devlog, reviews and judge questions | none |
 | 2026-11-29 | 30fb888 | docs: extend judge Q&A with sensitivity and holdout answers | none |
+| 2026-11-29 | cb34b53 | docs: record model fit gap in devlog and judge Q&A (40 questions) | none |

@@ -168,3 +168,31 @@ Checked: AppTest 6/6; clean clone all pages 0 exceptions/0 errors. Remaining: li
 Diff: db extras (ADR-014), pipeline, ui helpers, 5 pages, streamlit config, tests. Contracts: additive only (db record `extras`,
 reference_n). Scores unchanged (seeding test). No traceback path: every page body runs inside ui.guard. Suite 111 passed; clean clone 104
 passed / 7 skipped. Author: owner only.
+
+## src/scoring.py (composite_from) — 2026-11-29 — FIXED → PASS
+Tried to break: empty dims → None; NaN dimension → NaN (unchanged from before; score() only averages finite feature scores, so it cannot
+produce one); key not in weights → ignored; weights missing a dimension → renormalised; all EEG weights 0 with SQ 1 → **90.0 (BUG-003)**.
+Fixed: bc07e37 requires a positive-weight EEG dimension; regression test added. Checked: 13/13 S051 composites and 89/89 holdout composites unchanged.
+Remaining: callers must not pass NaN dimensions (documented).
+
+## scripts/sensitivity_analysis.py — 2026-11-29 — PASS
+Tried to break: weight sets that do not sum to 1 (asserted); unscorable recordings (9, listed, never imputed); default reproduction (asserted
+|Δ| ≤ 1e-3 vs stored composites, max seen 2e-5); S051 default vs pipeline composites (asserted); Windows cp1252 console (crashed on "−" at
+first → stdout reconfigured to UTF-8, the markdown was already written). Checked: 89 = 42 EO + 47 EC; flags match P5 (none, max 1.74 SD).
+Remaining: duration_s is not stored in the holdout CSV — it only affects confidence, which this report does not use.
+
+## scripts/report_classification.py (fit_gap) — 2026-11-29 — PASS
+Tried to break: out-of-fold values of the refitted fold models must equal metrics.json folds (asserted, passed); JSON diff before/after: only
+`cv_extra.fit_gap` added, holdout.json and the figure byte-identical. Checked: LightGBM train acc 0.977–0.984 in every fold, LR 0.715–0.740.
+Remaining: report only; LightGBM overfitting documented, not tuned.
+
+## Docs (methodology.md, README.md, JUDGE_QA.md, FILE_GUIDE.md) — 2026-11-29 — FIXED → PASS
+Tried to break: scratch audit recomputed 56 methodology values from the JSON artefacts (0 missing) and matched every §8 cell to
+docs/sensitivity.md; FILE_GUIDE coverage check over `git ls-files` (70/70). Found: a hand-written history row lost because its commit only
+touched config.py (now kept and marked), a `|` inside a table cell split the row (escaped), stale facts (150 µV, 80% gate, reference counts,
+test counts, EO PAF 9.65, "healthy"). Fixed before commit. Remaining: S060 composites in methodology §9 come from DEVLOG/tests, not JSON (cited as such).
+
+## P8 phase PR review (bf92373~1..HEAD) — 2026-11-29 — PASS (after BUG-003)
+Diff: requirements (matplotlib pin), scoring helper + fix, sensitivity script + report, fit-gap report + metrics.json, docs. Contracts: score()
+unchanged; composite_from is new and additive (no ADR needed). Scores unchanged (pipeline + holdout reproduction). Suite 115 passed.
+Author: owner only (checked with git log).

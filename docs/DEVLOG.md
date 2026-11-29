@@ -434,3 +434,41 @@ probabilities (CV log-loss 0.752 vs chance 0.691; holdout 0.837 vs 0.687). LR ba
 (CV AUC 0.740 vs 0.719, holdout 0.711 vs 0.684). Not acted on: no retraining or tuning (report only). Every generalisation number we quote
 is out-of-fold or holdout, never in-fold.
 Files: scripts/report_classification.py, models/metrics.json
+
+### 2026-11-29 13:40 — P8: weight sensitivity analysis  (commits 5bab7c1, d190a01, 974dc81)
+Type: feature (report only)
+Change: `scoring.composite_from(dimensions, weights)` extracted from `score()` (same ADR-011 rule; signature and output of `score()` unchanged).
+`scripts/sensitivity_analysis.py` recombines dimension scores under 6 weight sets → `docs/sensitivity.md`.
+Why: the weights are a design choice; judges should see whether rankings and flags survive other choices.
+Effect on calculations: none on the score. Checks: the default set reproduces all 89 stored holdout composites (max |diff| 2e-5) and all 13 S051 composites.
+Before → After: n/a. Results — holdout (89 scorable; 9 of 98 had 0/29 clean epochs): Spearman ρ vs default 0.980 equal, 0.982 / 0.981 for
+attention/relaxation ±0.1, 0.934 load+.1/SQ−.1, 0.808 no signal quality. Median composite 84.9 (default) → 86.0 without signal quality, so signal quality
+does not prop up the score (the change correlates −0.98 with the SQ dimension). Condition-mismatch gap (EO-vs-EO-ref − EC-vs-EO-ref medians)
++1.2 default, +0.1 to +0.7 otherwise; reported, not used to choose weights. S051: ρ 0.912–0.989, no flags under any set.
+Files: src/scoring.py, tests/test_scoring.py, scripts/sensitivity_analysis.py, docs/sensitivity.md
+
+### 2026-11-29 13:55 — P8: methodology, README, judge Q&A, file guide  (commits 5a68d9c, 3b8862c, 30fb888, 809f9e8)
+Type: docs
+Change: full methodology.md (56 numbers re-derived from the JSON artefacts by a scratch audit before commit); README for judges; JUDGE_QA
+29 → 39 (40 with the fit-gap answer); FILE_GUIDE rebuilt with one section per tracked file (70/70) and git-derived change history.
+Stale facts corrected on the way: FILE_GUIDE said 150 µV and an 80% gate in config, 44/49 reference recordings and old test counts;
+PROJECT_GUIDE said EO PAF 9.65 Hz (reference.json: 9.69 after the ≥ 6-epoch rule) and "healthy" adults (not established by the dataset);
+"healthy" also removed from methodology and README.
+Effect on calculations: none.
+Files: methodology.md, README.md, docs/JUDGE_QA.md, docs/FILE_GUIDE.md, docs/PROJECT_GUIDE.md
+
+### 2026-11-29 14:20 — BUG-003: composite_from could return a signal-quality-only composite  (commit bc07e37)
+Type: bugfix (BUG-003)
+Symptom: phase review probe — every scored EEG dimension weighted 0, signal quality weighted 1 → composite 90.0 (signal quality alone).
+Root cause: the "no EEG dimension" guard checked which dimensions were scored, not whether any of them carried weight.
+Fix: return None unless at least one scored EEG dimension has a positive weight.
+Test: `test_composite_from_zero_weight_eeg_does_not_fall_back_to_signal_quality` (None; was 90.0).
+Before → After: no configured weight set reaches this case; pytest, pipeline composites and docs/sensitivity.md are identical before and after.
+Files: src/scoring.py, tests/test_scoring.py
+
+### 2026-11-29 14:40 — P8 retro
+Went well: the sensitivity analysis reused production code (composite_from) and the stored holdout features, so it ran in ~20 s and reproduced
+every stored composite; every methodology number was audited against the artefacts before commit.
+Broke: two shell-tooling slips while editing docs (GNU sed treated `\|` as alternation; a heredoc mangled ± on Windows stdin) — both caught by
+diff checks before commit and redone with literal replacements; review found BUG-003 in new code.
+Next: owner visual check, then freeze, tag v1.0-submission, screenshots and videos (P9).
