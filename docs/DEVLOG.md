@@ -412,3 +412,25 @@ Went well: one shared pipeline means the UI, seeding and tests compute the same 
 every page a headless render test, and it caught a real plotly bug before commit.
 Broke: nothing shipped broken; visual light/dark checks still need a human in a browser (AppTest renders no pixels).
 Next: P8 hardening — README, methodology.md full version, sensitivity analysis; owner checks pages by eye before screenshots.
+
+### 2026-11-29 14:05 — ML fit gap: in-fold train vs out-of-fold CV  (commits 4e2cc7c, 9d12c66)
+Type: feature (report only)
+Change: `scripts/report_classification.py` gains `fit_gap()`: for each of the 5 GroupKFold folds it refits LightGBM and LR exactly as
+`cross_validate` does, and scores the training folds (in-fold) and the held-out fold (out-of-fold) → `metrics.json["cv_extra"]["fit_gap"]`
+(per fold + mean ± std; gap = train − CV, log-loss gap = CV − train so positive always means worse on unseen subjects).
+Why: owner request — answer "is the model overfitting?" with numbers instead of an opinion.
+Effect on calculations: none. The score never uses the model, the saved models are untouched, the out-of-fold values reproduce metrics.json
+(asserted, |diff| ≤ 1e-3), and every other metrics.json / holdout.json value is identical (JSON diff before vs after); the figure is byte-identical.
+
+| Mean ± std over 5 folds | LightGBM train | LightGBM CV | gap | LR train | LR CV | gap |
+|---|---|---|---|---|---|---|
+| Accuracy | 0.979 ± 0.003 | 0.661 ± 0.033 | +0.318 | 0.728 ± 0.011 | 0.671 ± 0.052 | +0.057 |
+| ROC-AUC | 0.998 ± 0.001 | 0.719 ± 0.038 | +0.279 | 0.797 ± 0.013 | 0.740 ± 0.056 | +0.057 |
+| Log-loss | 0.161 ± 0.009 | 0.752 ± 0.181 | +0.591 | 0.544 ± 0.017 | 0.633 ± 0.085 | +0.089 |
+
+Per fold: LightGBM train accuracy is 0.977–0.984 in every fold against CV 0.607–0.697; LR train 0.715–0.740 against CV 0.605–0.741 (fold 0 CV > train).
+Reading: LightGBM (200 trees, 15 leaves, fixed before CV) nearly memorises the training epochs; that is the source of its overconfident
+probabilities (CV log-loss 0.752 vs chance 0.691; holdout 0.837 vs 0.687). LR barely overfits and matches LightGBM on unseen subjects
+(CV AUC 0.740 vs 0.719, holdout 0.711 vs 0.684). Not acted on: no retraining or tuning (report only). Every generalisation number we quote
+is out-of-fold or holdout, never in-fold.
+Files: scripts/report_classification.py, models/metrics.json

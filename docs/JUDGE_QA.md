@@ -1,6 +1,6 @@
 # Likely judge questions
 
-Short answers, backed by our own numbers. 39 questions; numbers come from `models/*.json`, `docs/sensitivity.md` and methodology.md.
+Short answers, backed by our own numbers. 40 questions; numbers come from `models/*.json`, `docs/sensitivity.md` and methodology.md.
 
 ## Science
 **Q: Why FOOOF?**
@@ -98,6 +98,13 @@ A: Our honest result on unseen subjects: per-epoch accuracy 0.661 ± 0.033, ROC-
 other than eyes-open differs from eyes-closed within one subject. (3) An exploratory check on posterior channels reached only 0.70–0.76, so
 this data has a ceiling. Within each subject the model ranks the eyes-closed run above the eyes-open run for 89% (39/44), and a 1000-shuffle
 permutation test gives p = 0.001. We set an 80% target before seeing data, missed it, and say so (ADR-013).
+
+**Q: Is the model overfitting?**
+A: LightGBM, yes — strongly, and we measured it. On its own training folds it scores accuracy 0.979 and AUC 0.998; on the held-out
+subjects 0.661 and 0.719 (gap +0.318 accuracy, log-loss 0.161 → 0.752; `metrics.json` `cv_extra.fit_gap`). That memorisation is why its
+probabilities are overconfident. Logistic Regression barely overfits (0.728 train vs 0.671 CV, gap +0.057) and does as well on unseen people
+(CV AUC 0.740 vs 0.719; holdout 0.711 vs 0.684). Three things keep this honest: the LightGBM settings were fixed before CV and not tuned
+afterwards, every accuracy we quote is out-of-fold or holdout (never in-fold), and the model never feeds the score.
 
 **Q: Show me the confusion matrix.**
 A: Per 4 s epoch, threshold 0.5, eyes-closed = positive (figure: docs/figures/confusion_matrix.png). Cross-validation, LightGBM: TN 650,
