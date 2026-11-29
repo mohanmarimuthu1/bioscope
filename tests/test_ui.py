@@ -118,3 +118,14 @@ def test_gauge_leaves_room_for_the_100_tick():
     from src import ui
     fig = ui.gauge(87.0, "Attention")
     assert fig.layout.margin.l >= 35 and fig.layout.margin.r >= 35
+
+
+def test_methodology_page_has_no_raw_feature_names():
+    """BUG-006: the SHAP sentence listed column names (hibeta_abs, samp_entropy, ...)."""
+    import re
+    at = _run("pages/4_Methodology.py")
+    shap_lines = [m.value for m in at.markdown if "Most influential features" in str(m.value)]
+    assert len(shap_lines) == 1
+    text = shap_lines[0]          # the methodology.md tab defines the code names on purpose; only this sentence is UI prose
+    raw = re.findall(r"\b(?:theta|alpha|beta|hibeta)_(?:abs|osc|exc)\b|\bsamp_entropy\b|\btbr_(?:osc|classic)\b", text)
+    assert not raw, raw

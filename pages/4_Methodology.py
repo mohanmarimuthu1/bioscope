@@ -39,7 +39,7 @@ def _validation_tables() -> None:
                "than their eyes-open run. Model outputs rank well but are not calibrated probabilities.")
     if FIGURE.exists():
         st.image(str(FIGURE), caption="Per-epoch confusion matrices at threshold 0.5 (eyes-closed = positive)", width=640)
-    top = ", ".join(t["feature"] for t in m["shap"]["top"][:5])
+    top = ", ".join(ui.ML_FEATURE_LABELS.get(t["feature"], t["feature"]) for t in m["shap"]["top"][:5])
     r = m["shap"]["best_alpha_rank"]
     rank = f"{r}{'th' if 10 <= r % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(r % 10, 'th')}"
     st.markdown(f"**Most influential features (SHAP):** {top}. The best alpha feature ranks {rank}: "
