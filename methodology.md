@@ -152,6 +152,10 @@ Two separate questions:
 
 p = 0.001 is the smallest value 1000 permutations can give (1/1001): no shuffle came close to the observed AUC.
 
+**Fit gap** (`metrics.json` `cv_extra.fit_gap`): LightGBM reaches 0.979 accuracy on its own training folds versus 0.661 on held-out
+subjects — it memorises training epochs, which is the source of its overconfident probabilities (§7.3) — while Logistic Regression
+scores 0.728 versus 0.671; every number reported in this document is out-of-fold or holdout, never in-fold.
+
 ### 7.2 The original gate failed, and what replaced it (ADR-013)
 The plan set a gate **before any evidence**: LightGBM CV accuracy ≥ 80%. The result was **0.661 ± 0.033 — the gate failed**, and it is
 reported as failed in `metrics.json` (`original_gate.passed = false`).
