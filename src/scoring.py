@@ -62,11 +62,12 @@ def composite_from(dimensions: dict, weights: dict) -> float | None:
     WHAT:  Σ w_d·dim_d / Σ w_d over the dimensions that could be scored (value not None).
     WHY:   One implementation shared by `score()` and scripts/sensitivity_analysis.py,
            so alternative weight sets are combined with exactly the production rule.
-    CAVEATS: returns None when no EEG dimension (config.DIMENSIONS) was scored — signal
-           quality alone is not a brain score — or when the scored weights sum to 0.
+    CAVEATS: returns None when no EEG dimension (config.DIMENSIONS) was scored *with a
+           positive weight* — signal quality alone is not a brain score (BUG-003) — or when
+           the scored weights sum to 0.
     """
     scored = {d: v for d, v in dimensions.items() if v is not None and d in weights}
-    if not set(scored) & set(config.DIMENSIONS):
+    if not any(weights[d] > 0 for d in scored if d in config.DIMENSIONS):
         return None
     w_total = sum(weights[d] for d in scored)
     if w_total <= 0:

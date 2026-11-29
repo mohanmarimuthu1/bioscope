@@ -184,3 +184,10 @@ def test_composite_from_renormalises_and_handles_zero_weight():
 def test_composite_from_signal_quality_alone_is_none():
     dims = {"attention": None, "relaxation": None, "load": None, "signal_quality": 90.0}
     assert scoring.composite_from(dims, config.WEIGHTS) is None
+
+
+def test_composite_from_zero_weight_eeg_does_not_fall_back_to_signal_quality():
+    """BUG-003: EEG dimensions scored but all weighted 0 must not yield a signal-quality-only composite."""
+    dims = {"attention": 80.0, "relaxation": None, "load": None, "signal_quality": 90.0}
+    w = {"attention": 0.0, "relaxation": 0.0, "load": 0.0, "signal_quality": 1.0}
+    assert scoring.composite_from(dims, w) is None
