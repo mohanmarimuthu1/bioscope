@@ -6,6 +6,9 @@ WHAT:  CV: out-of-fold predictions recomputed with the same fixed GroupKFold(5) 
        EO = negative, EC = positive), precision, recall, specificity, F1, balanced accuracy, log-loss, Brier score
        (+ chance baselines), 5-bin calibration. Writes metrics.json["cv_extra"], holdout.json["extra"] and
        docs/figures/confusion_matrix.png.
+       Fit gap (P8): per fold, accuracy / ROC-AUC / log-loss on the training folds (in-fold) next to the held-out fold
+       (out-of-fold), and gap = train − CV (log-loss: CV − train, so a positive gap always means "worse on unseen
+       subjects") → metrics.json["cv_extra"]["fit_gap"].
 WHY:   Accuracy and AUC alone hide which class is missed and whether probabilities are trustworthy.
 CAVEATS:
   - Report only: the score never uses this model; nothing here changes either model.
@@ -31,10 +34,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from sklearn.metrics import brier_score_loss, confusion_matrix, log_loss  # noqa: E402
+from sklearn.metrics import accuracy_score, brier_score_loss, confusion_matrix, log_loss, roc_auc_score  # noqa: E402
 
 from src import config, ml_sanity  # noqa: E402
-from train_sanity_model import _extract_epochs, cross_validate  # noqa: E402
+from train_sanity_model import MODELS, _extract_epochs, _folds, cross_validate  # noqa: E402
 
 FIG_PATH = ROOT / "docs" / "figures" / "confusion_matrix.png"
 CAL_EDGES = np.linspace(0.0, 1.0, 6)          # 5 equal-width bins (report choice)
@@ -75,6 +78,39 @@ def report(meta: pd.DataFrame, p: np.ndarray) -> dict:
             "brier": float(brier_score_loss(y, p)), "brier_chance": 0.25,
             "brier_prior": float(prior * (1 - prior)), "ec_prior": prior,
             "calibration": _calibration(y, p)}
+
+
+def _three(y: np.ndarray, p: np.ndarray) -> dict:
+    return {"acc": float(accuracy_score(y, (p > 0.5).astype(int))), "auc": float(roc_auc_score(y, p)),
+            "log_loss": float(log_loss(y, p, labels=[0, 1]))}
+
+
+def fit_gap(df: pd.DataFrame, stored_folds: list[dict]) -> dict:
+    """In-fold (train) vs out-of-fold metrics per fold and model, on the same folds and params as the CV.
+
+    The fold models are refitted exactly as in cross_validate (deterministic, seed 42); the saved models are not
+    touched. The out-of-fold values must reproduce metrics.json folds (|diff| <= 1e-3) or this raises.
+    """
+    x, y = df[ml_sanity.FEATURES].to_numpy(float), df.label.to_numpy()
+    out = {}
+    for name, make in MODELS.items():
+        rows = []
+        for k, (tr, te) in enumerate(_folds(df.subject.to_numpy())):
+            m = make().fit(x[tr], y[tr])
+            trn, tst = _three(y[tr], m.predict_proba(x[tr])[:, 1]), _three(y[te], m.predict_proba(x[te])[:, 1])
+            for key in ("acc", "auc"):
+                stored = stored_folds[k][f"{name}_{key}"]
+                if abs(tst[key] - stored) > 1e-3:
+                    raise AssertionError(f"fit_gap fold {k} {name}_{key} {tst[key]} != metrics.json {stored}")
+            rows.append({"fold": k, "train": trn, "cv": tst,
+                         "gap": {"acc": trn["acc"] - tst["acc"], "auc": trn["auc"] - tst["auc"],
+                                 "log_loss": tst["log_loss"] - trn["log_loss"]}})
+        summ = {part: {key: {"mean": float(np.mean([r[part][key] for r in rows])),
+                             "std": float(np.std([r[part][key] for r in rows], ddof=1))}
+                       for key in ("acc", "auc", "log_loss")} for part in ("train", "cv", "gap")}
+        out[name] = {"folds": rows, "summary": summ}
+    out["note"] = "train = in-fold fit on the 4 training folds; cv = held-out fold; gap = train - cv (log_loss: cv - train)"
+    return out
 
 
 def _holdout_epochs(workers: int) -> pd.DataFrame:
@@ -133,6 +169,14 @@ def main() -> int:
             if abs(stored[k] - new[k]) > 1e-3:
                 raise AssertionError(f"OOF recomputation differs from metrics.json: fold {stored['fold']} {k} {stored[k]} vs {new[k]}")
     print("CV OOF recomputed: fold accuracies/AUCs match metrics.json (|diff| <= 1e-3)")
+    gap = fit_gap(train, metrics["folds"])
+    print("\n== FIT GAP (in-fold train vs out-of-fold CV, mean +/- std over 5 folds) ==")
+    for name in MODEL_NAMES:
+        sm = gap[name]["summary"]
+        print(f"{LABELS[name]:8s} " + " | ".join(
+            f"{key}: train {sm['train'][key]['mean']:.3f}+/-{sm['train'][key]['std']:.3f} "
+            f"cv {sm['cv'][key]['mean']:.3f}+/-{sm['cv'][key]['std']:.3f} gap {sm['gap'][key]['mean']:+.3f}"
+            for key in ("acc", "auc", "log_loss")))
 
     # ---- holdout: saved models, no refit
     art = ml_sanity.load_model()
@@ -162,7 +206,7 @@ def main() -> int:
                 for b in r["calibration"]))
 
     command = "python scripts/report_classification.py"
-    metrics["cv_extra"] = {"command": command, "threshold": 0.5, "positive": "eyes_closed", **results["cv"]}
+    metrics["cv_extra"] = {"command": command, "threshold": 0.5, "positive": "eyes_closed", **results["cv"], "fit_gap": gap}
     holdout["extra"] = {"command": command, "threshold": 0.5, "positive": "eyes_closed", **results["holdout"]}
     config.METRICS_PATH.write_text(json.dumps(metrics, indent=1, allow_nan=False), encoding="utf-8")
     config.HOLDOUT_PATH.write_text(json.dumps(holdout, indent=1, allow_nan=False, default=float), encoding="utf-8")
