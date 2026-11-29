@@ -43,7 +43,8 @@ ML_FEATURE_LABELS = {
 }
 # UI typography (owner visual check, P8): body ≥ 14 px, titles 16 px, ticks 13 px, legend 13 px.
 FONT_BODY, FONT_TITLE, FONT_TICK, FONT_LEGEND = 14, 16, 13, 13
-MAX_CONTENT_PX = 1200                      # main column width cap so charts are not stretched on wide screens
+GAUGE_SIDE_MARGIN = 38                     # px; room for the "100" end tick at 13 px (20 px clipped it to "10", BUG-005)
+MAX_CONTENT_PX = 1200                     # main column width cap so charts are not stretched on wide screens
 # File-name prefixes of the bundled recordings → the subject they belong to (Upload prefill/mismatch warning).
 KNOWN_FILE_SUBJECTS = {"sample_frontal8": config.DEMO_SUBJECT,
                        config.DEMO_SUBJECT: config.DEMO_SUBJECT,
@@ -189,7 +190,7 @@ def gauge(value: float | None, title: str) -> go.Figure:
                "steps": [{"range": [0, config.GAUGE_RED_BELOW], "color": RED},
                          {"range": [config.GAUGE_RED_BELOW, config.GAUGE_GREEN_ABOVE], "color": AMBER},
                          {"range": [config.GAUGE_GREEN_ABOVE, 100], "color": GREEN}]}))
-    return _layout(fig, 210, margin=dict(l=20, r=20, t=50, b=0))
+    return _layout(fig, 210, margin=dict(l=GAUGE_SIDE_MARGIN, r=GAUGE_SIDE_MARGIN, t=50, b=0))
 
 
 def z_bars(feature_z: dict) -> go.Figure:

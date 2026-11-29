@@ -111,3 +111,10 @@ def test_chart_typography_and_friendly_shap_labels():
     assert figs[3].data[0].gauge.axis.tickfont.size >= 12
     shap_names = list(figs[2].data[0].y)
     assert all("_" not in n for n in shap_names), shap_names      # no raw column names on screen
+
+
+def test_gauge_leaves_room_for_the_100_tick():
+    """BUG-005: 20 px side margins clipped the '100' end tick to '10' at 13 px tick font."""
+    from src import ui
+    fig = ui.gauge(87.0, "Attention")
+    assert fig.layout.margin.l >= 35 and fig.layout.margin.r >= 35
