@@ -35,6 +35,14 @@ class PipelineError(Exception):
     """A problem the user can fix (file type, channels, length). Message is safe to show as is."""
 
 
+def _raised_by_io_utils(exc: BaseException) -> bool:
+    """True if the innermost frame of exc is in io_utils (our own plain-language ValueErrors), not inside MNE's readers."""
+    tb = exc.__traceback__
+    while tb is not None and tb.tb_next is not None:
+        tb = tb.tb_next
+    return tb is not None and Path(tb.tb_frame.f_code.co_filename).name == Path(io_utils.__file__).name
+
+
 def _sig(values, digits: int = 4) -> list:
     """Round to `digits` significant figures for compact JSON storage (NaN kept; db stores it as null)."""
     arr = np.asarray(values, dtype=float)
@@ -74,7 +82,11 @@ def run(path: str | Path, preset: str, condition: str, line_freq: float,
     try:
         raw, meta = io_utils.load_eeg(str(path), preset)
     except ValueError as exc:
-        raise PipelineError(str(exc)) from exc
+        if _raised_by_io_utils(exc):            # unknown preset / missing channels: our message, safe to show
+            raise PipelineError(str(exc)) from exc
+        log.warning("reader rejected %s: %s", path.name, exc)          # MNE text may hold server paths (BUG-004)
+        raise PipelineError(f"Could not read {path.name} as EEG (the file is empty, corrupt or not EEG). "
+                            "Is it a valid .edf/.fif file?") from exc
     except (OSError, RuntimeError) as exc:      # unreadable / corrupt file
         raise PipelineError(f"Could not read {path.name} as EEG ({type(exc).__name__}). Is it a valid .edf/.fif file?") from exc
     if meta["duration_s"] < config.MIN_DURATION_S:

@@ -86,3 +86,16 @@ def test_seed_demo_reproduces_p5(tmp_path):
     got = [round(c, 1) for c in df["composite"]]
     print("seeded composites:", got)
     assert got == P5_COMPOSITES
+
+
+@pytest.mark.parametrize("name, content", [("corrupt_raw.fif", b"garbage" * 100), ("not_eeg.edf", b"this is not an EDF file\n" * 50),
+                                           ("empty.edf", b"")])
+def test_unreadable_file_gives_friendly_message_without_server_path(tmp_path, name, content):
+    """BUG-004: MNE reader ValueErrors used to reach the UI verbatim (incl. the absolute temp path)."""
+    path = tmp_path / name
+    path.write_bytes(content)
+    with pytest.raises(pipeline.PipelineError) as exc:
+        pipeline.run(path, "frontal8", "eyes_open", 60.0)
+    msg = str(exc.value)
+    assert msg.startswith(f"Could not read {name} as EEG")
+    assert str(tmp_path) not in msg and "WindowsPath" not in msg and "file id tag" not in msg
