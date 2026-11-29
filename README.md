@@ -36,16 +36,19 @@ condition → score → SQLite.
 
 ## Screenshots
 
-*Added in P9 under `docs/screenshots/`.*
+Light mode, 1440 × 900, captured from a fresh database with the built-in S060 sample.
 
 | File | Shows |
 |---|---|
-| `docs/screenshots/01_home.png` | Home page: purpose, how to use, disclaimer |
-| `docs/screenshots/02_upload.png` | Upload page after loading the sample |
-| `docs/screenshots/03_session.png` | Session breakdown: composite, gauges, named metrics, z-bars |
-| `docs/screenshots/04_session_spectrum.png` | Spectrum with 1/f fit, validation check with SHAP |
-| `docs/screenshots/05_longitudinal.png` | 13-session tracker with EMA, posterior band and flags |
-| `docs/screenshots/06_methodology.png` | Methodology page with CV and holdout metrics |
+| [01_home.png](docs/screenshots/01_home.png) | Home page: purpose, how to use, disclaimer |
+| [02_upload.png](docs/screenshots/02_upload.png) | Upload page after loading the sample (composite 86.2) |
+| [03_session.png](docs/screenshots/03_session.png) | Session breakdown, top: named metrics and composite with confidence |
+| [03b_session_gauges.png](docs/screenshots/03b_session_gauges.png) | Session: dimension gauges, feature z-bars and explanations |
+| [04_session_spectrum.png](docs/screenshots/04_session_spectrum.png) | Spectrum with 1/f fit, validation check with SHAP |
+| [05_longitudinal.png](docs/screenshots/05_longitudinal.png) | 13-session tracker (S051) with EMA, posterior band and flags |
+| [06_methodology.png](docs/screenshots/06_methodology.png) | Methodology page with CV and holdout metrics |
+
+![Session breakdown](docs/screenshots/03b_session_gauges.png)
 
 ## Architecture
 
