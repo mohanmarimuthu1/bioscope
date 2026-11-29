@@ -7,7 +7,8 @@ Format: Context · Options · Decision · Consequence.
 **Options:** (a) Python + MNE + FOOOF + Streamlit + SQLite; (b) web stack (FastAPI/React); (c) deep-learning EEG models.
 **Decision:** (a). Python 3.11.15 (installed with `uv` onto E:, no system install), pinned in `requirements.txt`:
 mne 1.13.2 · fooof 1.1.0 · antropy 0.2.3 · numpy 2.4.6 · scipy 1.17.1 · pandas 3.1.1 · lightgbm 4.7.0 ·
-scikit-learn 1.9.1 · shap 0.51.0 · joblib 1.6.0 · streamlit 1.67.0 · plotly 7.2.0 · pytest 9.2.0.
+scikit-learn 1.9.1 · shap 0.51.0 · joblib 1.6.0 · streamlit 1.67.0 · plotly 7.2.0 · pytest 9.2.0 ·
+matplotlib 3.11.2 (added in P8 for the static confusion-matrix figure in `scripts/report_classification.py`).
 **Consequence:** Single-process app, no server. `fooof` 1.1.0 prints a deprecation notice (successor: `specparam`).
 It is functional — verified on a synthetic 1/f + 10 Hz spectrum: peak at 10.15 Hz, r² = 1.000 on numpy 2.4.6.
 We keep `fooof` because CLAUDE.md pins it; migrating is out of scope.
