@@ -196,3 +196,10 @@ test counts, EO PAF 9.65, "healthy"). Fixed before commit. Remaining: S060 compo
 Diff: requirements (matplotlib pin), scoring helper + fix, sensitivity script + report, fit-gap report + metrics.json, docs. Contracts: score()
 unchanged; composite_from is new and additive (no ADR needed). Scores unchanged (pipeline + holdout reproduction). Suite 115 passed.
 Author: owner only (checked with git log).
+
+## UI visual-check fixes (aa2fab1) — 2026-11-29 — FIXED → PASS
+Tried to break: chart with its own legend (TypeError: `legend` passed twice → merged); upload names in other case ("s060R01.edf"), with
+trailing spaces in the ID ("s051 ") and unrelated names (no warning); all 17 SHAP features labelled (no raw names on screen, tested);
+navigation: AppTest switch_page and page_link still resolve; live server serves all 5 routes. Checked: 117 passed; scores unchanged.
+Remaining: the warning does not block saving under a different ID (owner's choice: prefill or warn); visual sizes need a human check in
+light and dark mode.

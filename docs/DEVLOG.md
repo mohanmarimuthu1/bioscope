@@ -472,3 +472,23 @@ every stored composite; every methodology number was audited against the artefac
 Broke: two shell-tooling slips while editing docs (GNU sed treated `\|` as alternation; a heredoc mangled ± on Windows stdin) — both caught by
 diff checks before commit and redone with literal replacements; review found BUG-003 in new code.
 Next: owner visual check, then freeze, tag v1.0-submission, screenshots and videos (P9).
+
+### 2026-11-29 15:05 — UI fixes from the owner's visual check  (commit aa2fab1)
+Type: bugfix (UI only)
+Change and before → after:
+- Session data: local bioscope.db held one mislabelled row (id 27: subject S060, source S051_s01_R01_raw.fif, composite 86.97) from an upload
+  of a demo file under the default subject ID. Deleted after a backup; DB now S051 × 13 only. The DB is not committed (gitignored).
+- Upload: subject ID defaulted to S060 whatever the file → now prefilled from bundled file names (S051_*, S060*, sample_frontal8 → S060) and a
+  warning shows when the ID does not match, at the field and again when processing.
+- Chart text: plotly defaults (~12 px body, gauge titles 15 px) → body 14 px, titles 16 px, ticks 13 px, legend 13 px, through one helper
+  (`ui._layout`) used by the Session and Longitudinal pages; long titles split into title + subtitle.
+- Spectrum: 360 px, median line 3 px, 1/f line 2 px, default log ticks → 380 px, 4.5 px, 3 px, one labelled tick per decade.
+- SHAP: raw column names (hibeta_abs, samp_entropy, …) → friendly names ("High-beta power (classic)", "Sample entropy (complexity)"),
+  same labels as the z-bars for shared features; height 300 → 360 px.
+- Layout: wide layout stretched charts across the screen → main content capped at 1200 px.
+- Sidebar: first entry "app" (file name) → "Home" via st.navigation in app.py.
+- Home text: "50 healthy adults" → "40–47 adults from a public dataset" (reference cells hold 40–47 recordings; health status is not established).
+Found on the way: `_layout` passed `legend` twice when a chart set its own legend (TypeError, caught by AppTest before commit) → merged.
+Effect on calculations: none. pytest 117 passed (115 + 2 new UI tests), including the S051 composite reproduction and sample score tests;
+live app: health ok, all 5 page routes 200, no log errors. Gauge number size is left to plotly's auto-size (not set), needs the owner's eye.
+Files: app.py, pages/1_Upload.py, pages/3_Longitudinal.py, src/ui.py, tests/test_ui.py

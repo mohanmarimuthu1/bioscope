@@ -597,11 +597,12 @@ too-short check (< one 4 s epoch) → clean → extract + session_spectrum → s
 | Date | Commit | Change | Effect on numbers |
 |---|---|---|---|
 | 2026-11-28 | da26d86 | Created — feat(ui): add shared UI helpers and offline Streamlit config | none |
+| 2026-11-29 | aa2fab1 | fix(ui): shared typography in _layout (14/16/13 px), spectrum 380 px + decade ticks, friendly SHAP labels, 1200 px content cap, subject prefill/mismatch helpers | none |
 
 ---
 
 ## app.py · pages/1_Upload.py · pages/2_Session.py · pages/3_Longitudinal.py · pages/4_Methodology.py
-- **app.py:** purpose, "typicality, not health — research prototype", PS3 + Team We2 / Mohankumar M, 3-step how-to, page links; seeds on first run.
+- **app.py:** st.navigation entrypoint (sidebar: Home, Upload, Session, Longitudinal, Methodology); home page: purpose, "typicality, not health — research prototype", PS3 + Team We2 / Mohankumar M, 3-step how-to, page links; seeds on first run.
 - **1_Upload:** file / subject / preset / condition / line frequency, "Load sample (S060 eyes-open)", st.status steps with progress,
   friendly errors; upload bytes go to a temporary folder under data/ that is deleted right after processing.
 - **2_Session:** named metrics (TBR rhythm vs classic, PAF + fallback share, high beta), composite ± confidence with the reference and n,
@@ -618,6 +619,7 @@ too-short check (< one 4 s epoch) → clean → extract + session_spectrum → s
 | 2026-11-28 | 7683bca | Created — feat(ui): add longitudinal page with EMA, posterior band and deltas (3_Longitudinal.py) | none |
 | 2026-11-28 | f11e716 | Created — feat(ui): add methodology page with CV and holdout metrics (4_Methodology.py) | none |
 | 2026-11-28 | e2f4aad | Created — feat(ui): add home page with purpose, disclaimer and how-to (app.py) | none |
+| 2026-11-29 | aa2fab1 | fix(ui): st.navigation (sidebar "Home"), upload subject prefill + mismatch warning, longitudinal charts via ui._layout, home wording (app.py, 1_Upload.py, 3_Longitudinal.py) | none |
 
 ---
 
@@ -640,6 +642,7 @@ labels, seeding = P5 composites); 6 AppTest tests (first-run seeding, sample upl
 |---|---|---|---|
 | 2026-11-28 | 4684f66 | Created — feat(pipeline): add shared run, save and demo seeding (test_pipeline.py) | suite 111 passed |
 | 2026-11-28 | b3c6821 | Created — test(ui): render every page headless with AppTest (test_ui.py) | suite 111 passed |
+| 2026-11-29 | aa2fab1 | fix(ui): subject check and chart typography tests (test_ui.py) | suite 117 passed |
 
 ---
 
