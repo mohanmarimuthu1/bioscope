@@ -165,3 +165,22 @@ def test_all_eeg_features_missing_gives_no_composite():
     r = scoring.score(f, qc, "eyes_open", "frontal8")
     assert r["composite"] is None
     assert any("composite not computed" in w for w in r["warnings"])
+
+
+def test_composite_from_matches_score_with_default_weights():
+    feats, qc = _typical("eyes_open", "frontal8")
+    out = scoring.score(feats, qc, "eyes_open", "frontal8")
+    assert scoring.composite_from(out["dimensions"], config.WEIGHTS) == pytest.approx(out["composite"], abs=1e-12)
+
+
+def test_composite_from_renormalises_and_handles_zero_weight():
+    dims = {"attention": 80.0, "relaxation": None, "load": 60.0, "signal_quality": 100.0}
+    w = {"attention": 0.30, "relaxation": 0.30, "load": 0.25, "signal_quality": 0.15}
+    assert scoring.composite_from(dims, w) == pytest.approx((0.30 * 80 + 0.25 * 60 + 0.15 * 100) / 0.70)
+    w0 = {"attention": 0.35, "relaxation": 0.35, "load": 0.30, "signal_quality": 0.0}
+    assert scoring.composite_from(dims, w0) == pytest.approx((0.35 * 80 + 0.30 * 60) / 0.65)
+
+
+def test_composite_from_signal_quality_alone_is_none():
+    dims = {"attention": None, "relaxation": None, "load": None, "signal_quality": 90.0}
+    assert scoring.composite_from(dims, config.WEIGHTS) is None

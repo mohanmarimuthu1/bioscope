@@ -56,6 +56,24 @@ def _empty_result(features: dict, qc: dict, condition: str, preset: str, warning
             "explanations": [], "warnings": warnings}
 
 
+def composite_from(dimensions: dict, weights: dict) -> float | None:
+    """Weighted composite of dimension scores (ADR-011 renormalisation).
+
+    WHAT:  Σ w_d·dim_d / Σ w_d over the dimensions that could be scored (value not None).
+    WHY:   One implementation shared by `score()` and scripts/sensitivity_analysis.py,
+           so alternative weight sets are combined with exactly the production rule.
+    CAVEATS: returns None when no EEG dimension (config.DIMENSIONS) was scored — signal
+           quality alone is not a brain score — or when the scored weights sum to 0.
+    """
+    scored = {d: v for d, v in dimensions.items() if v is not None and d in weights}
+    if not set(scored) & set(config.DIMENSIONS):
+        return None
+    w_total = sum(weights[d] for d in scored)
+    if w_total <= 0:
+        return None
+    return float(sum(weights[d] * v for d, v in scored.items()) / w_total)
+
+
 def _explain(feature: str, z: float, method: str, condition: str) -> str:
     side = "above" if z > 0 else "below"
     unit = "SD-equivalent (rank-based)" if method == "percentile" else "SD"
@@ -117,12 +135,9 @@ def score(features: dict, qc: dict, condition: str, preset: str) -> dict:
 
     # ---- composite (weights renormalised over scored dimensions, ADR-011)
     scored = {d: v for d, v in dims.items() if v is not None}
-    if not set(scored) & set(config.DIMENSIONS):     # signal quality alone is not a brain score
+    composite = composite_from(dims, config.WEIGHTS)
+    if composite is None:                            # signal quality alone is not a brain score
         warnings.append("No EEG features could be scored: composite not computed")
-        composite = None
-    else:
-        w_total = sum(config.WEIGHTS[d] for d in scored)
-        composite = sum(config.WEIGHTS[d] * v for d, v in scored.items()) / w_total
     if composite is not None and len(scored) < len(config.WEIGHTS):
         warnings.append(f"Composite uses {len(scored)}/{len(config.WEIGHTS)} dimensions (weights renormalised)")
 
