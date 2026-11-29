@@ -26,16 +26,13 @@ def _trend_fig(x, scores, e, post, flags, base) -> go.Figure:
                   fillcolor="rgba(46,160,67,0.10)", line_width=0)
     fig.add_hline(y=base["mean"], line_dash="dash", opacity=0.6,
                   annotation_text=f"Baseline {base['mean']:.1f} ± {base['std']:.2f} (first {base['n']}; band = ±2 SD)")
-    fig.update_layout(height=420, margin=dict(l=10, r=10, t=30, b=10), xaxis_title="Session", yaxis_title="Composite (0–100)",
-                      legend=dict(orientation="h", y=-0.2))
-    return fig
+    return ui._layout(fig, 440, margin=dict(l=10, r=10, t=30, b=10), xaxis_title="Session", yaxis_title="Composite (0–100)",
+                      legend=dict(orientation="h", y=-0.22))
 
 
 def _mini(x, y, title: str) -> go.Figure:
     fig = go.Figure(go.Scatter(x=x, y=y, mode="lines+markers", line=dict(width=2)))
-    fig.update_layout(height=200, margin=dict(l=10, r=10, t=35, b=10), title=dict(text=title, font=dict(size=14)),
-                      yaxis=dict(range=[0, 100]), showlegend=False)
-    return fig
+    return ui._layout(fig, 220, title=title, yaxis=dict(range=[0, 100]), showlegend=False)
 
 
 def body() -> None:

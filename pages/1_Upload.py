@@ -14,6 +14,9 @@ def _process(path: Path, name: str, subject: str, preset: str, condition: str, l
     if not subject.strip():
         st.error("Please enter a subject ID before processing.")
         return
+    mismatch = ui.subject_mismatch(name, subject)
+    if mismatch:
+        st.warning(mismatch)
     bar = st.progress(0.0)
     with st.status("Running the pipeline…", expanded=True) as status:
         def step(i: int, label: str) -> None:
@@ -50,16 +53,21 @@ def body() -> None:
     st.title("Upload a recording")
     st.markdown("Resting EEG, ideally **60 s or more**, in **.edf** or **.fif**. Channel names are matched to the chosen preset "
                 "(PhysioNet-style labels like `Fp1.` are normalised).")
+    up = st.file_uploader("EEG file", type=["edf", "fif"])
+    # Bundled demo/sample files carry their subject in the name → prefill it (the field stays editable).
+    known = ui.expected_subject(up.name) if up is not None else None
     c1, c2 = st.columns(2)
-    subject = c1.text_input("Subject ID", value="S060")
+    subject = c1.text_input("Subject ID", value=known or "S060",
+                            help="Sessions with the same subject ID form one longitudinal track.")
     preset = c2.selectbox("Channel preset", list(config.PRESETS), format_func=lambda p: ui.PRESET_LABELS.get(p, p))
     c3, c4 = st.columns(2)
     condition = c3.radio("Condition", list(config.CONDITIONS), format_func=ui.CONDITION_LABELS.get, horizontal=True)
     line_label = c4.radio("Mains (line) frequency", list(LINE_FREQS), horizontal=True)
     st.caption(f"Preset channels: {', '.join(config.PRESETS[preset]['channels'])}. "
                "The score uses the reference for the same preset and condition.")
+    if up is not None and ui.subject_mismatch(up.name, subject):
+        st.warning(ui.subject_mismatch(up.name, subject))
 
-    up = st.file_uploader("EEG file", type=["edf", "fif"])
     b1, b2 = st.columns([1, 1])
     run_upload = b1.button("Process uploaded file", type="primary", disabled=up is None)
     run_sample = b2.button("Load sample (S060 eyes-open)")

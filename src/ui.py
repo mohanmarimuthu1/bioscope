@@ -33,6 +33,21 @@ FEATURE_LABELS = {
     "alpha_exc": "Alpha rhythm power", "faa": "Frontal alpha asymmetry", "hibeta_exc": "High-beta rhythm power",
     "ap_exponent": "1/f slope (aperiodic exponent)",
 }
+_BAND_NAMES = {"theta": "Theta", "alpha": "Alpha", "beta": "Beta", "hibeta": "High-beta"}
+_KIND_NAMES = {"abs": "power (classic)", "exc": "rhythm power", "osc": "rhythm/background ratio"}
+# Friendly names for the 17 validation-model features; the score features keep the z-bar names above.
+ML_FEATURE_LABELS = {
+    **{f"{b}_{k}": f"{bn} {kn}" for b, bn in _BAND_NAMES.items() for k, kn in _KIND_NAMES.items()},
+    "samp_entropy": "Sample entropy (complexity)",
+    **FEATURE_LABELS,
+}
+# UI typography (owner visual check, P8): body ≥ 14 px, titles 16 px, ticks 13 px, legend 13 px.
+FONT_BODY, FONT_TITLE, FONT_TICK, FONT_LEGEND = 14, 16, 13, 13
+MAX_CONTENT_PX = 1200                      # main column width cap so charts are not stretched on wide screens
+# File-name prefixes of the bundled recordings → the subject they belong to (Upload prefill/mismatch warning).
+KNOWN_FILE_SUBJECTS = {"sample_frontal8": config.DEMO_SUBJECT,
+                       config.DEMO_SUBJECT: config.DEMO_SUBJECT,
+                       config.DEMO_LONGITUDINAL_SUBJECT: config.DEMO_LONGITUDINAL_SUBJECT}
 RED, AMBER, GREEN = "rgba(214,69,65,0.45)", "rgba(240,173,78,0.45)", "rgba(46,160,67,0.45)"
 VALIDATION_WORDING = ("Validation: features separate eyes-open from eyes-closed well above chance (AUC {auc:.2f}, paired {paired:.0%} "
                       "of subjects, p < 0.01); frontal-only EEG limits per-epoch accuracy.")
@@ -42,6 +57,9 @@ VALIDATION_WORDING = ("Validation: features separate eyes-open from eyes-closed 
 def setup_page(title: str) -> None:
     """Page config + quiet library logs. Call first on every page."""
     st.set_page_config(page_title=f"{title} · BioScope EEG", layout="wide")
+    st.markdown(f"<style>[data-testid='stMainBlockContainer'], .block-container "
+                f"{{max-width: {MAX_CONTENT_PX}px; margin-left: auto; margin-right: auto;}}</style>",
+                unsafe_allow_html=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     import mne
     mne.set_log_level("ERROR")
@@ -118,6 +136,21 @@ def ensure_seeded() -> None:
 
 
 # --------------------------------------------------------------------------- formatting
+def expected_subject(filename: str) -> str | None:
+    """Subject a bundled demo/sample file belongs to (by name prefix, case-insensitive), else None."""
+    name = Path(filename).name.lower()
+    return next((s for prefix, s in KNOWN_FILE_SUBJECTS.items() if name.startswith(prefix.lower())), None)
+
+
+def subject_mismatch(filename: str, subject: str) -> str | None:
+    """Warning text when a bundled file is about to be saved under another subject's ID, else None."""
+    exp = expected_subject(filename)
+    if exp and subject.strip().upper() != exp:
+        return (f"'{Path(filename).name}' is a recording of subject {exp}, but the subject ID is '{subject.strip() or '(empty)'}'. "
+                f"Saving it under the wrong ID mixes two people in the longitudinal view — set the subject ID to {exp}.")
+    return None
+
+
 def fmt(x, nd: int = 2, unit: str = "") -> str:
     if x is None or (isinstance(x, float) and not np.isfinite(x)):
         return "—"
@@ -131,9 +164,19 @@ def band_color(v: float | None) -> str:
 
 
 # --------------------------------------------------------------------------- charts
-def _layout(fig: go.Figure, height: int, **kw) -> go.Figure:
-    kw.setdefault("margin", dict(l=10, r=10, t=40, b=10))
-    fig.update_layout(height=height, **kw)
+def _layout(fig: go.Figure, height: int, title: str | None = None, subtitle: str | None = None, **kw) -> go.Figure:
+    """Shared size, margins and typography for every chart (fonts per FONT_* above; colours left to the theme)."""
+    kw.setdefault("margin", dict(l=10, r=10, t=70 if subtitle else (45 if title else 20), b=10))
+    if title:
+        t = {"text": title, "font": {"size": FONT_TITLE}}
+        if subtitle:
+            t["subtitle"] = {"text": subtitle, "font": {"size": FONT_BODY}}
+        kw["title"] = t
+    legend = {"font": {"size": FONT_LEGEND}, **kw.pop("legend", {})}     # merge, never pass `legend` twice
+    fig.update_layout(height=height, font={"size": FONT_BODY}, legend=legend, **kw)
+    fig.update_xaxes(tickfont={"size": FONT_TICK}, title_font={"size": FONT_BODY})
+    fig.update_yaxes(tickfont={"size": FONT_TICK}, title_font={"size": FONT_BODY})
+    fig.update_annotations(font_size=FONT_BODY)
     return fig
 
 
@@ -141,8 +184,8 @@ def gauge(value: float | None, title: str) -> go.Figure:
     fig = go.Figure(go.Indicator(
         mode="gauge+number", value=value if value is not None else 0,
         number={"suffix": "" if value is not None else " (n/a)", "valueformat": ".0f"},
-        title={"text": title, "font": {"size": 15}},
-        gauge={"axis": {"range": [0, 100]}, "bar": {"color": "rgba(90,110,200,0.9)", "thickness": 0.3},
+        title={"text": title, "font": {"size": FONT_TITLE}},
+        gauge={"axis": {"range": [0, 100], "tickfont": {"size": FONT_TICK}},"bar": {"color": "rgba(90,110,200,0.9)", "thickness": 0.3},
                "steps": [{"range": [0, config.GAUGE_RED_BELOW], "color": RED},
                          {"range": [config.GAUGE_RED_BELOW, config.GAUGE_GREEN_ABOVE], "color": AMBER},
                          {"range": [config.GAUGE_GREEN_ABOVE, 100], "color": GREEN}]}))
@@ -157,7 +200,8 @@ def z_bars(feature_z: dict) -> go.Figure:
                            textposition="outside", hovertemplate="%{y}: z = %{x:+.2f}<extra></extra>"))
     fig.add_vline(x=0, line_width=1, opacity=0.5)
     lim = max(4.0, max((abs(z) for z in zs), default=0) + 0.8)
-    return _layout(fig, 300, title="Feature z vs reference (0 = reference mean; |z| > 2 is unusual)",
+    fig.update_traces(textfont_size=FONT_BODY)
+    return _layout(fig, 340, title="Feature z vs reference", subtitle="0 = reference mean; |z| > 2 is unusual",
                    xaxis=dict(range=[-lim, lim], title="z"), yaxis=dict(autorange="reversed"))
 
 
@@ -169,22 +213,24 @@ def psd_fig(spectrum: dict) -> go.Figure:
     for i, ch in enumerate(spectrum["ch_names"]):
         fig.add_trace(go.Scatter(x=f, y=psd[i], mode="lines", name=ch, opacity=0.35, line=dict(width=1),
                                  legendgroup="ch", showlegend=False, hovertemplate=f"{ch}: %{{y:.3g}} µV²/Hz at %{{x}} Hz<extra></extra>"))
-    fig.add_trace(go.Scatter(x=f, y=np.nanmedian(psd, axis=0), mode="lines", name="Median spectrum", line=dict(width=3)))
-    fig.add_trace(go.Scatter(x=f, y=np.nanmedian(ap, axis=0), mode="lines", name="Aperiodic (1/f) fit", line=dict(width=2, dash="dash")))
+    fig.add_trace(go.Scatter(x=f, y=np.nanmedian(psd, axis=0), mode="lines", name="Median spectrum", line=dict(width=4.5)))
+    fig.add_trace(go.Scatter(x=f, y=np.nanmedian(ap, axis=0), mode="lines", name="Aperiodic (1/f) fit", line=dict(width=3, dash="dash")))
     for lo, hi, name in ((4, 8, "θ"), (8, 13, "α"), (20, 30, "high β")):
         fig.add_vrect(x0=lo, x1=hi, opacity=0.08, line_width=0, annotation_text=name, annotation_position="top left")
-    return _layout(fig, 360, title="Power spectrum (thin lines = channels) with the 1/f background fit",
-                   xaxis_title="Frequency (Hz)", yaxis=dict(type="log", title="Power (µV²/Hz)"),
-                   legend=dict(orientation="h", y=-0.2))
+    return _layout(fig, 380, title="Power spectrum with the 1/f background fit", subtitle="thin lines = individual channels",
+                   xaxis_title="Frequency (Hz)",
+                   yaxis=dict(type="log", title="Power (µV²/Hz)", dtick=1, tickformat="~g"),   # one labelled tick per decade
+                   legend=dict(orientation="h", y=-0.22))
 
 
 def shap_fig(ml: dict, top: int = 8) -> go.Figure:
     vals = np.asarray(ml["mean_shap"], dtype=float)
     order = np.argsort(np.abs(vals))[::-1][:top]
-    names = [ml["feature_names"][i] for i in order]
+    names = [ML_FEATURE_LABELS.get(ml["feature_names"][i], ml["feature_names"][i]) for i in order]
     v = vals[order]
     fig = go.Figure(go.Bar(x=v, y=names, orientation="h", marker_color=["rgba(90,110,200,0.8)" if x > 0 else "rgba(240,140,60,0.8)" for x in v],
                            hovertemplate="%{y}: %{x:+.3f} log-odds<extra></extra>"))
     fig.add_vline(x=0, line_width=1, opacity=0.5)
-    return _layout(fig, 300, title="What pushed the check (mean SHAP; right = toward eyes-closed, left = toward eyes-open)",
+    return _layout(fig, 360, title="What pushed the check (mean SHAP)",
+                   subtitle="right = toward eyes-closed, left = toward eyes-open",
                    xaxis_title="Mean SHAP (log-odds)", yaxis=dict(autorange="reversed"))

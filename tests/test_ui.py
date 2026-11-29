@@ -83,3 +83,31 @@ def test_methodology_page_renders():
     at = _run("pages/4_Methodology.py")
     assert not at.error, [e.value for e in at.error]
     assert "FAIL" in at.warning[0].value and "ADR-013" in at.warning[0].value
+
+
+def test_subject_prefill_and_mismatch_for_bundled_files():
+    from src import ui
+    assert ui.expected_subject("S051_s01_R01_raw.fif") == "S051"
+    assert ui.expected_subject("s060R01.edf") == "S060"
+    assert ui.expected_subject("sample_frontal8_raw.fif") == "S060"
+    assert ui.expected_subject("my_recording.edf") is None
+    assert "S051" in ui.subject_mismatch("S051_s01_R01_raw.fif", "S060")
+    assert ui.subject_mismatch("S051_s01_R01_raw.fif", "s051 ") is None
+    assert ui.subject_mismatch("my_recording.edf", "S060") is None
+
+
+def test_chart_typography_and_friendly_shap_labels():
+    import numpy as np
+    from src import ui
+    spec = {"freqs": [1.0, 2.0, 3.0], "psd_uv2": [[10.0, 5.0, 2.0]], "ap_fit_uv2": [[9.0, 4.5, 1.5]], "ch_names": ["Fp1"]}
+    ml = {"mean_shap": list(np.linspace(-1, 1, 17)), "feature_names": list(ui.ML_FEATURE_LABELS)[:17]}
+    figs = [ui.z_bars({"paf": 1.2, "faa": -0.3}), ui.psd_fig(spec), ui.shap_fig(ml), ui.gauge(80.0, "Attention")]
+    for fig in figs:
+        assert fig.layout.font.size >= 14 and fig.layout.legend.font.size >= 13
+    for fig in figs[:3]:
+        assert fig.layout.title.font.size == 16
+        assert fig.layout.xaxis.tickfont.size >= 12 and fig.layout.yaxis.tickfont.size >= 12
+    assert figs[1].layout.height == 380 and figs[1].data[-2].line.width >= 4
+    assert figs[3].data[0].gauge.axis.tickfont.size >= 12
+    shap_names = list(figs[2].data[0].y)
+    assert all("_" not in n for n in shap_names), shap_names      # no raw column names on screen
