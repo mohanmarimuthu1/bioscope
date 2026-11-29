@@ -24,10 +24,12 @@ def _trend_fig(x, scores, e, post, flags, base) -> go.Figure:
                                  marker=dict(size=16, symbol="x", color="rgb(214,69,65)")))
     fig.add_hrect(y0=base["mean"] - config.FLAG_Z * base["std"], y1=base["mean"] + config.FLAG_Z * base["std"],
                   fillcolor="rgba(46,160,67,0.10)", line_width=0)
-    fig.add_hline(y=base["mean"], line_dash="dash", opacity=0.6,
-                  annotation_text=f"Baseline {base['mean']:.1f} ± {base['std']:.2f} (first {base['n']}; band = ±2 SD)")
-    return ui._layout(fig, 440, margin=dict(l=10, r=10, t=30, b=10), xaxis_title="Session", yaxis_title="Composite (0–100)",
-                      legend=dict(orientation="h", y=-0.22))
+    fig.add_hline(y=base["mean"], line_dash="dash", opacity=0.6)
+    # Baseline text in the subtitle, not on the plot, so it never overlaps the data (QA bug bash, S3).
+    return ui._layout(fig, 460, title="Composite over sessions",
+                      subtitle=f"dashed line = baseline {base['mean']:.1f} ± {base['std']:.2f} (first {base['n']} sessions); "
+                               f"green band = ±{config.FLAG_Z:g} SD",
+                      xaxis_title="Session", yaxis_title="Composite (0–100)", legend=dict(orientation="h", y=-0.22))
 
 
 def _mini(x, y, title: str) -> go.Figure:
