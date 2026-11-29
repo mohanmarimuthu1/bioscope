@@ -1,6 +1,6 @@
 # Likely judge questions
 
-Short answers, backed by our own numbers. Target ≥ 25 by P8.
+Short answers, backed by our own numbers. 39 questions; numbers come from `models/*.json`, `docs/sensitivity.md` and methodology.md.
 
 ## Science
 **Q: Why FOOOF?**
@@ -118,6 +118,16 @@ are refused in code. The permutation test re-trains on every shuffle, so the nul
 A: SHAP top: high-beta power, sample entropy, alpha oscillation ratio. Alpha is third, not first: with eyes closed there is also less eye
 movement and muscle activity at frontal sites, which lowers high beta and entropy. Both are real EO/EC effects; we report this rather than claim alpha leads.
 
+**Q: Can I trust the model's probability, e.g. "p(eyes closed) = 0.95"?**
+A: No — it is overconfident. On the holdout, epochs with p 0.8–1.0 (mean 0.917) were eyes-closed only 76% of the time, and log-loss is 0.837,
+worse than the 0.687 of always guessing the base rate. Its ranking is real (AUC 0.684, permutation p = 0.001); its probability values are not.
+That is why the UI calls it a pipeline check and states its accuracy.
+
+**Q: Why no deep learning?**
+A: 49 training subjects is far too few, and the score has to be explainable feature by feature. The bottleneck is not model capacity:
+plain Logistic Regression matches LightGBM (CV AUC 0.740 vs 0.719). The limiting factor is how much eyes-open/closed information the
+frontal channels carry.
+
 ## Validation
 **Q: How do you know it generalises?**
 A: We kept 49 subjects (S061–S109) completely untouched — not in the reference, not in training. On them, with no refitting, the eyes-open/closed
@@ -128,6 +138,32 @@ permutation test gives p = 0.001 — close to cross-validation (AUC 0.72, 89%). 
 A: Only a little. On the 49 unseen subjects, eyes-closed recordings scored against the eyes-open reference have median 83.6 vs 84.9 for
 eyes-open — because the score measures typicality and most features stay within about 1 SD. That is why the reference is condition-matched:
 we compare like with like rather than expect the score to detect the condition.
+
+**Q: You changed the ML gate after seeing the result. Isn't that p-hacking?**
+A: The change came after the result, and we say so. The original gate (CV accuracy ≥ 80%) failed at 0.661 and is still recorded as failed
+in `metrics.json`. Because the replacement (ADR-013: permutation p < 0.01, AUC > 0.65, paired accuracy ≥ 0.75) was chosen after seeing the data,
+we tested it on 49 subjects nobody had touched: p = 0.001, AUC 0.684, paired accuracy 0.833. One caveat: the AUC's 95% CI is 0.626–0.744, and its
+lower end is below 0.65. And the model never feeds the score.
+
+**Q: What happens with a recording that is too noisy?**
+A: Epochs over 200 µV peak-to-peak are dropped. Under 6 clean epochs or under 50% retained, we still score it but warn and lower confidence.
+With 0 clean epochs there is no score. On the holdout, 9 of 98 recordings had 0 of 29 clean epochs (7 eyes open, 2 eyes closed). They are listed
+as unscorable in `docs/sensitivity.md` and methodology §7.5, not imputed.
+
+## Weights & sensitivity
+**Q: How did you choose the dimension weights?**
+A: It is a design choice, and we say so: Attention 0.30 and Relaxation 0.30 (they carry TBR, PAF and alpha), Load 0.25 (high beta, 1/f slope),
+Signal quality 0.15. We then tested it (`scripts/sensitivity_analysis.py`). Shifting any pair by ±0.1, or using equal weights, keeps the
+holdout ranking at Spearman ρ 0.934–0.982 against the default, and no S051 tracker flag changes under any of the 6 weight sets. We did not tune the weights on these results.
+
+**Q: Does signal quality prop up the score?**
+A: No. Removing it (weights .35/.35/.30/0) *raises* the holdout median from 84.9 to 86.0. Signal quality pulls noisy recordings down: they gain
+the most when it is removed (largest change +10.96 points), which is why that weight set reorders the ranking most (ρ 0.808).
+
+**Q: Would scoring against the wrong condition's reference be caught?**
+A: Not by the composite. Eyes-closed recordings scored against the eyes-open reference have a median only 1.2 points below eyes-open recordings
+(84.9 vs 83.6 on the holdout), and the gap stays between +0.1 and +0.7 under the other weight sets. That is why the user picks the condition, the UI always
+names the reference used, and the alpha feature z (not the composite) shows the eyes-closed signature.
 
 ## Product
 **Q: What does a user see after uploading?**
@@ -142,3 +178,17 @@ subjects; it never decides the score and does not judge an individual.
 
 **Q: Does it need the internet or a GPU?**
 A: No. It runs on a CPU laptop, offline; the demo subject is scored from committed files on first launch.
+
+**Q: What does the confidence number mean?**
+A: How much to trust *this* recording's score, not whether the person is typical: 0.5·retained fraction + 0.3·FOOOF fit quality +
+0.2·min(duration / 60 s, 1). It drops for noisy, poorly fitted or short recordings — S060's between-task rest blocks got 0.25–0.43. In the tracker,
+low-confidence sessions move the Bayesian estimate less (observation sd = 5 + 15·(1 − confidence)).
+
+**Q: Will it work on Indian recordings (50 Hz mains)?**
+A: Mains frequency is a setting on the Upload page (50 or 60 Hz), never hard-coded. Both lie above the 45 Hz band-pass edge, so the band-pass removes them.
+We have not tested Indian recordings: the reference is US data, and a new population or headset should get its own reference.
+
+**Q: Can someone reproduce your numbers?**
+A: Yes. Versions are pinned, every random step uses seed 42, and every model and report is committed with the command that produced it.
+`pytest -q` on a clean clone passes with only the raw-data tests skipped. README "Optional: download the data and rebuild everything" lists the
+commands in order.
