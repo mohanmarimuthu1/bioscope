@@ -652,6 +652,16 @@ labels, seeding = P5 composites); 6 AppTest tests (first-run seeding, sample upl
 
 ---
 
+## docs/screenshots/ (7 files)
+Light-mode app screenshots at 1440 x 900 for the README and the submission: `01_home.png`, `02_upload.png`, `03_session.png`, `03b_session_gauges.png`, `04_session_spectrum.png`, `05_longitudinal.png`, `06_methodology.png`. Captured with Playwright (scratch environment outside the repo, not a dependency) from a fresh temp database after loading the S060 sample (composite 86.2).
+
+**Change history:**
+| Date | Commit | Change | Effect on numbers |
+|---|---|---|---|
+| 2026-11-29 | ac3f820 | docs: add app screenshots | none |
+
+---
+
 ## docs/FILE_GUIDE.md
 This file: one section per committed file. Change-history tables are rebuilt from `git log --follow` (P8); hand-written effect-on-numbers notes are kept by commit hash. A commit that edits this file appears in its own table from the next rebuild.
 
