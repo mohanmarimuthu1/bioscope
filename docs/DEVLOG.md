@@ -492,3 +492,64 @@ Found on the way: `_layout` passed `legend` twice when a chart set its own legen
 Effect on calculations: none. pytest 117 passed (115 + 2 new UI tests), including the S051 composite reproduction and sample score tests;
 live app: health ok, all 5 page routes 200, no log errors. Gauge number size is left to plotly's auto-size (not set), needs the owner's eye.
 Files: app.py, pages/1_Upload.py, pages/3_Longitudinal.py, src/ui.py, tests/test_ui.py
+
+### 2026-11-29 14:25 — BUG-004: MNE reader errors shown verbatim, incl. the server temp path  (commit 75e1c66)
+Type: bugfix (BUG-004, S2)
+Symptom: uploading a corrupt .fif showed "file WindowsPath('E:/…/data/tmpXXXX/corrupt_raw.fif') does not start with a file id tag";
+a non-EEG or empty .edf showed MNE's bare "Bad EDF file provided."
+Root cause: MNE's readers raise ValueError, and pipeline.run passed every ValueError through as a user message (meant for io_utils' own
+missing-channel / preset errors).
+Fix: a ValueError is shown as is only when raised inside io_utils; reader ValueErrors get "Could not read <file> as EEG (the file is empty,
+corrupt or not EEG)…", like OSError. Test: `test_unreadable_file_gives_friendly_message_without_server_path` ×3 (corrupt .fif, text .edf,
+empty .edf): failed before, pass after. Effect on calculations: none.
+Files: src/pipeline.py, tests/test_pipeline.py
+
+### 2026-11-29 14:32 — BUG-005: gauge end tick "100" clipped to "10"  (commit b549e52)
+Type: bugfix (BUG-005, S2 — wrong label on screen)
+Symptom: rendered at 1440×900 (light and dark), all four dimension gauges read 0 … "10".
+Root cause: the readability pass raised gauge tick labels to 13 px but kept 20 px side margins, so the last digit fell outside the figure.
+Fix: `GAUGE_SIDE_MARGIN` = 38 px. Test: `test_gauge_leaves_room_for_the_100_tick` (fails at 20 px). Verified visually after the fix.
+Effect on calculations: none.
+Files: src/ui.py, tests/test_ui.py
+
+### 2026-11-29 14:33 — BUG-006: raw feature names on the Methodology page  (commit 32ffe22)
+Type: bugfix (BUG-006, S2)
+Symptom: "Most influential features (SHAP): hibeta_abs, samp_entropy, alpha_osc, beta_exc, alpha_abs".
+Root cause: the sentence printed metrics.json feature keys directly; the Session page's friendly labels were not used here.
+Fix: same `ui.ML_FEATURE_LABELS` mapping → "High-beta power (classic), Sample entropy (complexity), Alpha rhythm/background ratio, …".
+Test: `test_methodology_page_has_no_raw_feature_names` (failed before). Effect on calculations: none.
+Files: pages/4_Methodology.py, tests/test_ui.py
+
+### 2026-11-29 14:45 — BUG-007: upload failure reason hidden in the collapsed status box  (commit 0ebbc14)
+Type: bugfix (BUG-007, S2 — broken flow)
+Symptom: for every failing upload (2 s file, missing channels, unreadable file) the page showed only "Could not process this file"; the
+reason was inside the collapsed st.status block. AppTest still found the error element, so the existing test passed.
+Root cause: st.error was called inside `with st.status(...)`, and the status collapses when set to state="error".
+Fix: the message is kept and shown with st.error after the status block. Test: the muse4 missing-channel AppTest now also requires the
+error to be a top-level element (failed before). Rendered check: "Recording is too short: 2.0 s…" visible without clicking.
+Effect on calculations: none.
+Files: pages/1_Upload.py, tests/test_ui.py
+
+### 2026-11-29 15:05 — QA bug bash before the freeze (rendered + functional + consistency + robustness)
+Type: retro / QA
+Scope: Playwright + Chromium in a scratch venv outside the repo (never in requirements.txt); app on temp DBs (BIOSCOPE_DB), never bioscope.db.
+- Rendered: 7 views × light/dark at 1440×900 (Home, Upload before/after sample, Session S060 + S051 #5, Longitudinal S051, Methodology),
+  scrolled in parts → found BUG-005, BUG-006 and the longitudinal label overlap (S3, fixed e047df6); after the fixes 0 automated findings.
+- Functional (real browser): .csv, text-as-.edf, empty .edf, corrupt .fif, 2 s, 500 µV noise (0/29 epochs → "No score", saved with
+  warnings), muse4 on 64-ch data (84.2), frontal8 data as muse4 (missing AF7/AF8/TP7/TP8), eyes closed (89.4), 50 Hz (86.2, notch skipped
+  either way), blank / unicode / 300-char subject IDs, wrong-subject warning, prefill from S051 file names, same upload twice, odd file name
+  with spaces/accents and .FIF, refresh mid-run, rapid subject switching, two sessions at once → no traceback anywhere; found BUG-004, BUG-007.
+  DB after the run: no rows for failed uploads, no partial row from the refresh, unicode and long IDs intact, integrity_check ok.
+- Consistency: screen = DB = pipeline.run for the sample (86.2084, conf 0.9234) and S051 #1/#5/#10 (86.97/85.65/85.35); Longitudinal
+  baseline 84.16 ± 2.53, posterior 84.30 ± 1.50, 0 flags = longitudinal.py on the stored composites; Methodology table = metrics.json/holdout.json.
+- Robustness: first launch on an empty DB auto-seeds in 35 s; pre-ADR-014 DB migrates and re-seeds 13 sessions with extras; sample upload
+  5.6–6.8 s in the browser (two at once: 9.9 s for both); server memory 402 → 413 MB over ~21 uploads; outbound HTTP(S) proxied to a dead
+  port on the server and all non-localhost requests blocked in the browser → app fully functional, 0 external requests.
+- Clean clone at 0ebbc14: install OK, pytest 115 passed + 7 raw-data skips, health ok, first-run seed 35 s, sample upload 6.1 s → 86.2.
+Logged, not fixed (S3): lowercase deep links (/upload) fall back to Home (page URLs are case-sensitive); .csv rejected by the uploader
+with a red marker but no text; a repeated upload creates a second session (no de-duplication); re-seeding the demo (empty or pre-ADR-014 DB)
+deletes user uploads stored under S051; first paint briefly shows the file-based sidebar ("app") before st.navigation runs; Methodology
+results table needs horizontal scroll for its last column at 1200 px; confusion-matrix PNG keeps a white background in dark mode;
+Windows asyncio "ConnectionResetError" lines in the server log when a browser closes (noise); the wrong-subject warning does not block saving
+(owner's choice: prefill or warn).
+Tests: 117 → 122 (BUG-004 ×3, BUG-005, BUG-006; BUG-007 extends an existing test). Scores, reference, models and thresholds unchanged.

@@ -584,6 +584,7 @@ too-short check (< one 4 s epoch) → clean → extract + session_spectrum → s
 | Date | Commit | Change | Effect on numbers |
 |---|---|---|---|
 | 2026-11-28 | 4684f66 | Created — feat(pipeline): add shared run, save and demo seeding | sample 86.2 in 5.3 s; seeding = P5 composites |
+| 2026-11-29 | 75e1c66 | fix(pipeline): MNE reader ValueErrors → friendly 'Could not read … as EEG' (BUG-004) | none |
 
 ---
 
@@ -598,6 +599,7 @@ too-short check (< one 4 s epoch) → clean → extract + session_spectrum → s
 |---|---|---|---|
 | 2026-11-28 | da26d86 | Created — feat(ui): add shared UI helpers and offline Streamlit config | none |
 | 2026-11-29 | aa2fab1 | fix(ui): shared typography in _layout (14/16/13 px), spectrum 380 px + decade ticks, friendly SHAP labels, 1200 px content cap, subject prefill/mismatch helpers | none |
+| 2026-11-29 | b549e52 | fix(ui): gauge side margins 38 px so the 100 tick is not clipped (BUG-005) | none |
 
 ---
 
@@ -620,6 +622,9 @@ too-short check (< one 4 s epoch) → clean → extract + session_spectrum → s
 | 2026-11-28 | f11e716 | Created — feat(ui): add methodology page with CV and holdout metrics (4_Methodology.py) | none |
 | 2026-11-28 | e2f4aad | Created — feat(ui): add home page with purpose, disclaimer and how-to (app.py) | none |
 | 2026-11-29 | aa2fab1 | fix(ui): st.navigation (sidebar "Home"), upload subject prefill + mismatch warning, longitudinal charts via ui._layout, home wording (app.py, 1_Upload.py, 3_Longitudinal.py) | none |
+| 2026-11-29 | 32ffe22 | fix(ui): friendly feature names in the methodology SHAP sentence (BUG-006) (4_Methodology.py) | none |
+| 2026-11-29 | e047df6 | fix(ui): longitudinal baseline label moved into the chart subtitle (3_Longitudinal.py) | none |
+| 2026-11-29 | 0ebbc14 | fix(ui): upload failure reason shown outside the collapsed status box (BUG-007) (1_Upload.py) | none |
 
 ---
 
@@ -643,6 +648,7 @@ labels, seeding = P5 composites); 6 AppTest tests (first-run seeding, sample upl
 | 2026-11-28 | 4684f66 | Created — feat(pipeline): add shared run, save and demo seeding (test_pipeline.py) | suite 111 passed |
 | 2026-11-28 | b3c6821 | Created — test(ui): render every page headless with AppTest (test_ui.py) | suite 111 passed |
 | 2026-11-29 | aa2fab1 | fix(ui): subject check and chart typography tests (test_ui.py) | suite 117 passed |
+| 2026-11-29 | 75e1c66, b549e52, 32ffe22, 0ebbc14 | fix: regression tests for BUG-004…007 | suite 122 passed |
 
 ---
 

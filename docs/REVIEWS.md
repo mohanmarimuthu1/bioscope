@@ -203,3 +203,11 @@ trailing spaces in the ID ("s051 ") and unrelated names (no warning); all 17 SHA
 navigation: AppTest switch_page and page_link still resolve; live server serves all 5 routes. Checked: 117 passed; scores unchanged.
 Remaining: the warning does not block saving under a different ID (owner's choice: prefill or warn); visual sizes need a human check in
 light and dark mode.
+
+## QA bug bash before freeze (aa2fab1..0ebbc14) — 2026-11-29 — FIXED → PASS
+Tried to break: 21 upload cases in a real browser (bad/empty/corrupt/short/noisy files, wrong presets, odd subject IDs and file names,
+repeats, refresh mid-run, two sessions at once), rendered light/dark screenshots of every page, offline client and server, pre-ADR-014 DB,
+clean clone. Found: BUG-004 (MNE errors + server path shown), BUG-005 (gauge "100" clipped), BUG-006 (raw names on Methodology), BUG-007
+(failure reason hidden in collapsed status) + 1 trivial S3 (baseline label overlap). Fixed: 75e1c66, b549e52, 32ffe22, 0ebbc14, e047df6, each
+with a regression test that fails on the old code. Checked: screen = DB = pipeline for 4 recordings; longitudinal figures recomputed; scores
+unchanged (pipeline reproduction tests green). Remaining: S3 list in DEVLOG 2026-11-29 15:05.
