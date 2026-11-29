@@ -18,6 +18,7 @@ def _process(path: Path, name: str, subject: str, preset: str, condition: str, l
     if mismatch:
         st.warning(mismatch)
     bar = st.progress(0.0)
+    failure = None
     with st.status("Running the pipeline…", expanded=True) as status:
         def step(i: int, label: str) -> None:
             bar.progress(i / len(pipeline.STEPS), text=label)
@@ -25,10 +26,13 @@ def _process(path: Path, name: str, subject: str, preset: str, condition: str, l
         try:
             res = pipeline.run(path, preset, condition, line_freq, progress=step)
         except pipeline.PipelineError as exc:
-            status.update(label="Could not process this file", state="error")
-            bar.empty()
-            st.error(str(exc))
-            return
+            status.update(label="Could not process this file", state="error", expanded=False)
+            failure = str(exc)
+    if failure is not None:           # outside the (collapsed) status box, so the reason is always visible (BUG-007)
+        bar.empty()
+        st.error(failure)
+        return
+    with status:
         st.write(f"{len(pipeline.STEPS) + 1}. Save session")
         sid = pipeline.save(res, subject, f"Upload: {name}", name, db_path=ui.db_path())
         bar.progress(1.0, text="Done")

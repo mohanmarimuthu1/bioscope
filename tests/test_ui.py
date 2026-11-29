@@ -61,6 +61,9 @@ def test_upload_sample_with_muse4_shows_missing_channels():
     at.button[1].click().run()
     assert not at.exception
     assert any("AF7" in e.value and "missing" in e.value.lower() for e in at.error)
+    # BUG-007: the reason must sit on the page itself, not inside the collapsed pipeline-status box
+    top_level = [c for c in at.main.children.values() if type(c).__name__ == "Error"]
+    assert any("AF7" in e.value for e in top_level), [type(c).__name__ for c in at.main.children.values()]
 
 
 def test_session_page_renders():
